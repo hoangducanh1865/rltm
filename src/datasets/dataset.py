@@ -4,17 +4,15 @@ import pickle
 import random
 import string
 import argparse
-
 from gensim.utils import deaccent
 from transformers import AutoTokenizer
 from nltk.corpus import stopwords as stop_words
 from sentence_transformers import SentenceTransformer
 from sklearn.datasets import fetch_20newsgroups
 from sklearn.feature_extraction.text import CountVectorizer
-
 from torch import FloatTensor
-'''from torch.utils.data.dataset import MapDataPipe'''
 from torch.utils.data import Dataset
+from src.config.config import Config as cfg 
 
 
 def main(dataset, function_dict, min_word_length, custom_data_dict):
@@ -50,14 +48,14 @@ def custom_data(min_word_length, custom_data_dict):
 
 
 def tweets2011():
-    filename = 'src/datasets/raw/texts/Tweet.txt'
-    save_name = 'src/datasets/pickles/tweets2011'
+    filename = cfg.TWEETS_RAW_PATH
+    save_name = cfg.TWEETS_PICKLE_PATH
     create_dataset = CreateDataset(data_type='text',
                                    train_file=filename,
                                    test_file=None,
                                    save_name=save_name,
                                    vocabulary_size=999999,
-                                   sbert_models=['all-MiniLM-L6-v2'],
+                                   sbert_models=[cfg.SBERT_MODEL],
                                    do_preprocess=False,
                                    test_ratio=None,
                                    stopwords=None,
@@ -66,14 +64,14 @@ def tweets2011():
 
 
 def stackoverflow():
-    filename = 'src/datasets/raw/texts/StackOverflow.txt'
-    save_name = 'src/datasets/pickles/stackoverflow'
+    filename = cfg.STACKOVERFLOW_RAW_PATH
+    save_name = cfg.STACKOVERFLOW_PICKLE_PATH
     create_dataset = CreateDataset(data_type='text',
                                    train_file=filename,
                                    test_file=None,
                                    save_name=save_name,
                                    vocabulary_size=999999,
-                                   sbert_models=['all-MiniLM-L6-v2'],
+                                   sbert_models=[cfg.SBERT_MODEL],
                                    do_preprocess=False,
                                    test_ratio=None,
                                    stopwords=None,
@@ -82,14 +80,14 @@ def stackoverflow():
 
 
 def googlenews():
-    filename = 'src/datasets/raw/texts/GoogleNews.txt'
-    save_name = 'src/datasets/pickles/googlenews'
+    filename = cfg.GOGLENEWS_RAW_PATH
+    save_name = cfg.GOGLENEWS_PICKLE_PATH
     create_dataset = CreateDataset(data_type='text',
                                    train_file=filename,
                                    test_file=None,
                                    save_name=save_name,
                                    vocabulary_size=999999,
-                                   sbert_models=['all-MiniLM-L6-v2'],
+                                   sbert_models=[cfg.SBERT_MODEL],
                                    do_preprocess=False,
                                    test_ratio=None,
                                    stopwords=None,
@@ -98,14 +96,14 @@ def googlenews():
 
 
 def nytcorpus():
-    filename = 'src/datasets/raw/nyt/nyt_output.txt'
-    save_name = 'src/datasets/pickles/nyt_corpus_no_stopwords'
+    filename = cfg.NYT_RAW_PATH
+    save_name = cfg.NYT_PICKLE_PATH
     create_dataset = CreateDataset(data_type='text',
                                    train_file=filename,
                                    test_file=None,
                                    save_name=save_name,
                                    vocabulary_size=10283,
-                                   sbert_models=['all-MiniLM-L6-v2'],
+                                   sbert_models=[cfg.SBERT_MODEL],
                                    do_preprocess=True,
                                    test_ratio=None,
                                    stopwords=None,
@@ -114,16 +112,16 @@ def nytcorpus():
 
 
 def contrastive_data():
-    datasets = ['20ng', 'wiki', 'imdb']
-    vocab_sizes = [2000, 20000, 5000]
-    for dataset, vocab_size in zip(datasets, vocab_sizes):
-        save_name = f'src/datasets/pickles/contrastive_{dataset}'
+    for dataset in cfg.CONTRASTIVE_DATASETS:
+        vocab_sizes = {'20ng': 2000, 'wiki': 20000, 'imdb': 5000}
+        vocab_size = vocab_sizes.get(dataset, 2000)
+        save_name = f'{cfg.CONTRASTIVE_PICKLE_PREFIX}{dataset}'
         create_dataset = CreateDataset(data_type='contrastive',
                                        train_file=dataset,
                                        test_file=dataset,
                                        save_name=save_name,
                                        vocabulary_size=vocab_size,
-                                       sbert_models=['all-MiniLM-L6-v2'],
+                                       sbert_models=[cfg.SBERT_MODEL],
                                        do_preprocess=True,
                                        test_ratio=None,
                                        min_word_length=2,
@@ -134,15 +132,15 @@ def contrastive_data():
 
 
 def ntm_data():
-    for dataset in ['20news', 'snippets', 'w2e', 'w2e_text']:
-        filename = f'src/datasets/raw/texts/{dataset}_preprocessed_data.txt'
-        save_name = f'src/datasets/pickles/ntm_{dataset}_fullvocab'
+    for dataset in cfg.NTM_DATASETS:
+        filename = f'{cfg.NTM_RAW_PREFIX}{dataset}_preprocessed_data.txt'
+        save_name = f'{cfg.NTM_PICKLE_PREFIX}{dataset}_fullvocab'
         create_dataset = CreateDataset(data_type='ntm',
                                        train_file=filename,
                                        test_file=None,
                                        save_name=save_name,
                                        vocabulary_size=999999,
-                                       sbert_models=['all-MiniLM-L6-v2'],
+                                       sbert_models=[cfg.SBERT_MODEL],
                                        do_preprocess=False,
                                        test_ratio=None,
                                        stopwords='english',
@@ -151,14 +149,14 @@ def ntm_data():
 
 
 def dbpediasample():
-    filename = 'src/datasets/raw/texts/dbpedia_sample_abstract_20k_unprep.txt'
-    save_name = 'src/datasets/pickles/wiki20k'
+    filename = cfg.DBPEDIA_RAW_PATH
+    save_name = cfg.DBPEDIA_PICKLE_PATH
     create_dataset = CreateDataset(data_type='text',
                                    train_file=filename,
                                    test_file=None,
                                    save_name=save_name,
                                    vocabulary_size=2000,
-                                   sbert_models=['all-MiniLM-L6-v2'],
+                                   sbert_models=[cfg.SBERT_MODEL],
                                    do_preprocess=True,
                                    test_ratio=None,
                                    stopwords='english',
@@ -168,16 +166,16 @@ def dbpediasample():
 
 def twentynewsgroups(min_word_length):
     if min_word_length == 1:
-        save_name = 'src/datasets/pickles/20newsgroups'
+        save_name = cfg.TWENTYNEWSGROUPS_PICKLE_PREFIX
     else:
-        save_name = f'src/datasets/pickles/20newsgroups_mwl{min_word_length}'
+        save_name = f'{cfg.TWENTYNEWSGROUPS_PICKLE_PREFIX}_mwl{min_word_length}'
 
     create_dataset = CreateDataset(data_type='sklearn',
                                    train_file='20newsgroups',
                                    test_file='20newsgroups',
                                    save_name=save_name,
                                    vocabulary_size=2000,
-                                   sbert_models=['all-MiniLM-L6-v2'],
+                                   sbert_models=[cfg.SBERT_MODEL],
                                    do_preprocess=True,
                                    test_ratio=None,
                                    min_word_length=min_word_length,
@@ -539,7 +537,7 @@ if __name__ == '__main__':
     my_parser = argparse.ArgumentParser()
 
     my_parser.add_argument('dataset', type=str, choices=list(function_dict.keys()), help='Data set to create pickle for.')
-    my_parser.add_argument('--mwl', type=int, default=1, help='Minimum word length to keep for bag-of-words embeddings.')
+    my_parser.add_argument('--mwl', type=int, default=3, help='Minimum word length to keep for bag-of-words embeddings.')
     my_parser.add_argument('--train_file', type=str, default=None, help='Training file.')
     my_parser.add_argument('--test_file', type=str, default=None, help='Test file.')
     my_parser.add_argument('--save_name', type=str, default=None, help='Name for saving the data pickle.')

@@ -3,7 +3,7 @@ import torch
 import torch.nn as nn
 import math
 from src.datasets.dataset import get_dataset
-
+from src.config.config import Config as cfg
 
 
 class LRDecayer:
@@ -26,7 +26,7 @@ class LRDecayer:
         return lr_mult
 
 
-def configure_optimizers(model, train_config):
+def configure_optimizers(model):
     decay = set()
     no_decay = set()
     for mn, m in model.named_modules():
@@ -37,14 +37,14 @@ def configure_optimizers(model, train_config):
                 no_decay.add(fpn)
             # decay weights according to white/blacklist
             elif pn.endswith('weight'):
-                if isinstance(m, train_config.whitelist_weight_modules):
+                if isinstance(m, cfg.whitelist_weight_modules):
                     decay.add(fpn)
-                elif isinstance(m, train_config.blacklist_weight_modules):
+                elif isinstance(m, cfg.blacklist_weight_modules):
                     no_decay.add(fpn)
             else:
-                if fpn in train_config.whitelist_weight_names:
+                if fpn in cfg.whitelist_weight_names:
                     decay.add(fpn)
-                elif fpn in train_config.blacklist_weight_names:
+                elif fpn in cfg.blacklist_weight_names:
                     decay.add(fpn)
     param_dict = {pn: p for pn, p in model.named_parameters()}
 
@@ -56,13 +56,13 @@ def configure_optimizers(model, train_config):
         f'parameters {param_dict.keys() - union_params} were not separated into either decay or no_decay set'
 
     optim_groups = [
-        {'params': [param_dict[pn] for pn in sorted(list(decay))], 'weight_decay': train_config.weight_decay},
+        {'params': [param_dict[pn] for pn in sorted(list(decay))], 'weight_decay': cfg.weight_decay},
         {'params': [param_dict[pn] for pn in sorted(list(no_decay))], 'weight_decay': 0.0}
     ]
 
     optimizer = torch.optim.AdamW(optim_groups,
-                             lr=train_config.learning_rate,
-                             betas=train_config.betas)
+                             lr=cfg.learning_rate,
+                             betas=cfg.betas)
     return optimizer
 
 

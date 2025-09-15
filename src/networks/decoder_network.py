@@ -5,52 +5,53 @@ from torch.distributions.normal import Normal
 from src.networks.other_networks import LDA, ProdLDA, ThetaVAE, ThetaRL, InputBOW, InputBERT, InputCAT
 from src.networks.inference_network import InferenceNetwork, NoisyInferenceNetwork
 from src.evaluation.measures import NPMICoherence, topic_diversity, calculate_perplexity_batch
+from src.config.config import Config as cfg
 
 
 class DecoderNetwork(nn.Module):
-    def __init__(self, model_config):
+    def __init__(self, cfg):
         super().__init__()
 
         # input
-        assert model_config.input_type in ['bow', 'bert', 'cat']
-        if model_config.input_type == 'bow':
-            true_input_size = model_config.input_size
+        assert cfg.input_type in ['bow', 'bert', 'cat']
+        if cfg.input_type == 'bow':
+            true_input_size = cfg.input_size
             self.get_input = InputBOW()
-        elif model_config.input_type == 'bert':
-            true_input_size = model_config.bert_size
+        elif cfg.input_type == 'bert':
+            true_input_size = cfg.BERT_SIZE
             self.get_input = InputBERT()
-        elif model_config.input_type == 'cat':
-            true_input_size = model_config.input_size + model_config.bert_size
+        elif cfg.input_type == 'cat':
+            true_input_size = cfg.input_size + cfg.BERT_SIZE
             self.get_input = InputCAT()
         else:
             raise ValueError('Invalid input type.')
 
         # inference network (parameter noise not used in paper)
-        if model_config.parameter_noise:
-            self.mu_inference = NoisyInferenceNetwork(model_config, true_input_size,
+        if cfg.parameter_noise:
+            self.mu_inference = NoisyInferenceNetwork(cfg, true_input_size,
                                                       output_normalization=None)
-            self.sigma_inference = NoisyInferenceNetwork(model_config, true_input_size,
-                                                         output_normalization=model_config.normalization)
+            self.sigma_inference = NoisyInferenceNetwork(cfg, true_input_size,
+                                                         output_normalization=cfg.normalization)
         else:
-            self.mu_inference = InferenceNetwork(model_config, true_input_size,
+            self.mu_inference = InferenceNetwork(cfg, true_input_size,
                                                  output_normalization=None)
-            self.sigma_inference = InferenceNetwork(model_config, true_input_size,
-                                                    output_normalization=model_config.normalization)
+            self.sigma_inference = InferenceNetwork(cfg, true_input_size,
+                                                    output_normalization=cfg.normalization)
 
         # priors
-        if model_config.prior == 'gaussian':
-            prior_mean = torch.Tensor(torch.zeros(model_config.n_components))
-            prior_variance = torch.Tensor(torch.ones(model_config.n_components))
-        elif model_config.prior == 'laplace':
-            a = 1 * torch.ones((1, model_config.n_components))
+        if cfg.prior == 'gaussian':
+            prior_mean = torch.Tensor(torch.zeros(cfg.n_components))
+            prior_variance = torch.Tensor(torch.ones(cfg.n_components))
+        elif cfg.prior == 'laplace':
+            a = 1 * torch.ones((1, cfg.n_components))
             prior_mean = torch.Tensor((torch.log(a).T - torch.mean(torch.log(a), dim=-1)).squeeze())
-            prior_variance = torch.Tensor((((1.0 / a) * (1 - (2.0 / model_config.n_components))).T
-                                          + (1.0 / (model_config.n_components * model_config.n_components))
+            prior_variance = torch.Tensor((((1.0 / a) * (1 - (2.0 / cfg.n_components))).T
+                                          + (1.0 / (cfg.n_components * cfg.n_components))
                                           * torch.sum(1.0 / a, dim=-1)).squeeze())
         else:
             raise ValueError('Invalid prior.')
 
-        if model_config.trainable_prior:
+        if cfg.trainable_prior:
             self.register_parameter('prior_mean', nn.Parameter(prior_mean))
             self.register_parameter('prior_variance', nn.Parameter(prior_variance))
         else:
@@ -58,38 +59,38 @@ class DecoderNetwork(nn.Module):
             self.register_buffer('prior_variance', prior_variance)
 
         # topic distribution inference
-        assert model_config.loss_type in ['vae', 'rl']
-        if model_config.loss_type == 'vae':
-            self.theta = ThetaVAE(model_config)
-        elif model_config.loss_type == 'rl':
-            self.theta = ThetaRL(model_config)
+        assert cfg.loss_type in ['vae', 'rl']
+        if cfg.loss_type == 'vae':
+            self.theta = ThetaVAE(cfg)
+        elif cfg.loss_type == 'rl':
+            self.theta = ThetaRL(cfg)
 
         # initialization
-        assert model_config.initialization in ['normal', 'xavier']
-        if model_config.initialization == 'normal':
-            self.beta = nn.Parameter(0.02 * torch.randn((model_config.n_components,
-                                                         model_config.input_size)))
-        elif model_config.initialization == 'xavier':
-            self.beta = nn.Parameter(torch.Tensor(model_config.n_components,
-                                                  model_config.input_size))
+        assert cfg.initialization in ['normal', 'xavier']
+        if cfg.initialization == 'normal':
+            self.beta = nn.Parameter(0.02 * torch.randn((cfg.n_components,
+                                                         cfg.input_size)))
+        elif cfg.initialization == 'xavier':
+            self.beta = nn.Parameter(torch.Tensor(cfg.n_components,
+                                                  cfg.input_size))
             nn.init.xavier_uniform_(self.beta)
 
         # word distribution inference
-        assert model_config.lda_type in ['lda', 'prodlda']
-        if model_config.lda_type == 'lda':
-            self.lda = LDA(model_config)
-        elif model_config.lda_type == 'prodlda':
-            self.lda = ProdLDA(model_config)
+        assert cfg.lda_type in ['lda', 'prodlda']
+        if cfg.lda_type == 'lda':
+            self.lda = LDA(cfg)
+        elif cfg.lda_type == 'prodlda':
+            self.lda = ProdLDA(cfg)
 
         # other
-        self.n_components = model_config.n_components
-        self.kl_mult = model_config.kl_mult
-        self.entropy_mult = model_config.entropy_mult
-        self.topk = model_config.topk
-        self.coherence = NPMICoherence(sparse_corpus_bow=model_config.sparse_corpus_bow)
+        self.n_components = cfg.n_components
+        self.kl_mult = cfg.kl_mult
+        self.entropy_mult = cfg.entropy_mult
+        self.topk = cfg.topk
+        self.coherence = NPMICoherence(sparse_corpus_bow=cfg.sparse_corpus_bow)
 
-        self.init_type = model_config.initialization
-        if model_config.frozen_embeddings:
+        self.init_type = cfg.initialization
+        if cfg.frozen_embeddings:
             self.apply(self._init_weights)
 
     def _init_weights(self, module):
@@ -106,8 +107,8 @@ class DecoderNetwork(nn.Module):
             if module.weight is not None:
                 nn.init.ones_(module.weight)
 
-    def configure_optimizers(self, train_config):
-        optimizer = utils.configure_optimizers(self, train_config)
+    def configure_optimizers(self):
+        optimizer = utils.configure_optimizers(self)
         return optimizer
 
     def kl_divergence(self, p_mean, p_variance, q_mean, q_variance):

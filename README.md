@@ -18,6 +18,13 @@ source venv/bin/activate
 pip3 install -r requirements.txt
 ```
 
+## To preprocess datasets, run:
+
+```
+python3 -m src.datasets.dataset 20ng 
+```
+#### and do the same with other datasets
+
 ## To train, run:
 
 ```
