@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package federated_learning;
+
+// Service definition for federated learning
+service FederatedLearningService {
+    // Client registers with server
+    rpc RegisterClient(RegisterRequest) returns (RegisterResponse);
+    
+    // Client sends gradients to server
+    rpc SendGradients(GradientRequest) returns (GradientResponse);
+    
+    // Client requests aggregated gradients from server
+    rpc GetAggregatedGradients(AggregatedGradientRequest) returns (AggregatedGradientResponse);
+    
+    // Check if training round is complete
+    rpc CheckTrainingStatus(StatusRequest) returns (StatusResponse);
+}
+
+// Messages for client registration
+message RegisterRequest {
+    int32 client_id = 1;
+}
+
+message RegisterResponse {
+    bool success = 1;
+    string message = 2;
+    bool ready_to_start = 3;
+}
+
+// Messages for gradient exchange
+message ParameterGradient {
+    string name = 1;
+    repeated float values = 2;
+    repeated int32 shape = 3;
+}
+
+message GradientRequest {
+    int32 client_id = 1;
+    int32 epoch = 2;
+    int32 iteration = 3;
+    repeated ParameterGradient gradients = 4;
+}
+
+message GradientResponse {
+    bool success = 1;
+    string message = 2;
+    bool all_gradients_received = 3;
+}
+
+message AggregatedGradientRequest {
+    int32 client_id = 1;
+    int32 epoch = 2;
+    int32 iteration = 3;
+}
+
+message AggregatedGradientResponse {
+    bool success = 1;
+    repeated ParameterGradient aggregated_gradients = 2;
+    bool ready = 3;
+}
+
+// Messages for status checking
+message StatusRequest {
+    int32 client_id = 1;
+}
+
+message StatusResponse {
+    bool training_active = 1;
+    int32 current_epoch = 2;
+    int32 current_iteration = 3;
+    bool all_clients_ready = 4;
+}

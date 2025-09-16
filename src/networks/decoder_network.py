@@ -9,7 +9,7 @@ from src.config.config import Config as cfg
 
 
 class DecoderNetwork(nn.Module):
-    def __init__(self, cfg):
+    def __init__(self):
         super().__init__()
 
         # input

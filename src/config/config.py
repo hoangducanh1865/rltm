@@ -34,7 +34,7 @@ class Config:
     seed = 0
     
     # Training
-    max_epochs = 1000
+    max_epochs = 2000
     grad_norm_clip = 1.0
     lr_decay = True
     ckpt_path = 'data/output_models/ckpt'
@@ -46,12 +46,12 @@ class Config:
     
     
     # MODEL CONFIGURATION
-    n_components = 20  # Number of topics
+    n_components = 50  # Number of topics
     
     # Decoder network
     input_size = 2000  # Vocabulary size
     input_type = 'bert'
-    decoder_dropout = 0.2  # policy / theta dropout
+    decoder_dropout = 0.5  # policy / theta dropout
     initialization = 'normal'
     normalization = 'layer'
     affine = False

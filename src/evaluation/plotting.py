@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from src.utils.utils import create_dir_recursive, get_save_num, get_valid_splits
 
 
-exp_dir = 'experiments'
+exp_dir = 'data/experiments/'
 
 
 class Outputs:

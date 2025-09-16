@@ -46,7 +46,7 @@ experiment_dict = {
 
 base_model = 'RL'
 lambdas = [1, 3, 5, 10]
-base_dir = 'experiments'
+base_dir = 'data/experiments/'
 for exp_name, num_topics_list in experiment_dict.items():
     dataset = '_'.join(exp_name.split('_')[1:-1])
     assert dataset in result_dict.keys()
